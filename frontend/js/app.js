@@ -1,6 +1,7 @@
 (function () {
   "use strict";
   const languages = [
+    {id:"htmlcss",name:"HTML / CSS",monaco:"html",extension:"html",icon:"HT",starter:'<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>My first page</title>\n  <style>body{font-family:Arial,sans-serif;padding:40px;background:#f3f4f6}h1{color:#5548c8}</style>\n</head>\n<body>\n  <h1>Hello, DevCompiler!</h1>\n  <p>Edit this HTML and CSS, then press Run Code to preview.</p>\n</body>\n</html>'},
     {id:"cpp",name:"C++",monaco:"cpp",extension:"cpp",icon:"C+",starter:'#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << "Hello, DevCompiler!" << endl;\n    return 0;\n}'},
     {id:"c",name:"C",monaco:"c",extension:"c",icon:"C",starter:'#include <stdio.h>\n\nint main(void) {\n    printf("Hello, DevCompiler!\\n");\n    return 0;\n}'},
     {id:"python",name:"Python",monaco:"python",extension:"py",icon:"Py",starter:'name = "DevCompiler"\nprint("Hello from", name)'},
