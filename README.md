@@ -83,3 +83,7 @@ A language can run only when its runtime is installed on the configured sandbox.
 
 ## License
 MIT
+
+## Deploy on Render
+
+A Dockerfile and Render Blueprint are included. Follow [DEPLOYMENT.md](DEPLOYMENT.md) to deploy the web interface and FastAPI gateway. A separate private Piston sandbox is still required for compiled/interpreted languages; the Render web service does not execute untrusted code itself.
