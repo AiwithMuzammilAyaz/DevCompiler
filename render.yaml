@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: devcompiler
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: PISTON_API_URL
+        sync: false
+      - key: PISTON_API_TOKEN
+        sync: false
