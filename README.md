@@ -6,7 +6,7 @@ A modern browser-based coding workspace with a VS Code-style Monaco editor and a
 
 ## Features
 - Monaco Editor with syntax highlighting, line numbers and automatic layout.
-- Twelve language choices: C, C++, Python, Java, JavaScript, C#, PHP, Go, Rust, SQL, Ruby and Kotlin.
+- Thirteen language and preview choices: HTML/CSS, C, C++, Python, Java, JavaScript, C#, PHP, Go, Rust, SQL, Ruby and Kotlin.
 - Browser-based JavaScript execution in a sandboxed iframe.
 - Custom standard input field for server-executed programs.
 - FastAPI backend with runtime discovery and execution gateway.
@@ -62,7 +62,7 @@ Example request:
 ## Execution support
 | Language / feature | Current implementation |
 |---|---|
-| JavaScript | Browser sandbox runner |
+| HTML/CSS | Sandboxed browser preview |\n| JavaScript | Browser sandbox runner |
 | C, C++, Python, Java, C#, PHP, Go, Rust, SQL, Ruby, Kotlin | FastAPI → configured Piston sandbox |
 
 A language can run only when its runtime is installed on the configured sandbox. The language selector is a catalogue, not a claim that all runtimes are already hosted.
@@ -76,7 +76,7 @@ A language can run only when its runtime is installed on the configured sandbox.
 
 ## Roadmap
 - [ ] Connect a hosted sandbox and verify installed runtimes.
-- [ ] Add HTML/CSS live preview and Python WebAssembly runtime.
+- [ ] Add Python WebAssembly runtime.
 - [ ] Add save/share snippets and user accounts.
 - [ ] Add runtime versions, execution time and memory statistics.
 - [ ] Add automated tests and deployment workflow.
