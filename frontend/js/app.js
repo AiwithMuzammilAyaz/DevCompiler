@@ -137,8 +137,14 @@
     if(!code.trim()){showOutput("Write some code before running.","error");return;}
     setBusy(true);switchPanel("output");
     try {
-      const result=lang.id==="javascript"?await runJavaScript(code):await runRemote(lang.id,code);
-      showOutput(result.output,result.error?"error":"success");
+      if(lang.id==="htmlcss") {
+        $("preview-frame").srcdoc=code;
+        switchPanel("preview");
+        showOutput("HTML/CSS preview updated in the sandboxed frame.","success");
+      } else {
+        const result=lang.id==="javascript"?await runJavaScript(code):await runRemote(lang.id,code);
+        showOutput(result.output,result.error?"error":"success");
+      }
     } catch(error) {
       showOutput("Compiler connection unavailable.\n\n"+error.message+"\n\nJavaScript runs in your browser. Other languages require the DevCompiler backend and a configured sandbox execution service.","error");
     } finally {setBusy(false);}
