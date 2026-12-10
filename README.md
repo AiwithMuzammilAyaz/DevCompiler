@@ -7,7 +7,7 @@ DevCompiler brings a VS Code-style editor and a simple run-and-output workflow i
 ## Highlights
 
 - **Monaco Editor** — familiar editing experience, syntax highlighting, and line numbers.
-- **C++20 in the browser** — compile and run C++ with Clang WebAssembly in a Web Worker. Your C++ source stays in the browser.
+- **C and C++20 in the browser** — compile and run C++ with Clang WebAssembly in a Web Worker. Your C++ source stays in the browser.
 - **Faster repeat runs** — the C++ worker stays alive during the page session, keeping its initialized compiler and runtime ready between runs.
 - **HTML/CSS preview** — view web-page code in a sandboxed preview frame.
 - **JavaScript runner** — run JavaScript in a separate sandboxed browser frame.
@@ -25,7 +25,7 @@ DevCompiler brings a VS Code-style editor and a simple run-and-output workflow i
 |---|---|---|
 | HTML / CSS | Sandboxed browser preview | Browser |
 | JavaScript | Sandboxed browser frame | Browser |
-| C++20 | Clang WebAssembly in a Web Worker | Browser; no Piston required |
+| C | Clang WebAssembly in a Web Worker | Browser; no Piston required |\n| C++20 | Clang WebAssembly in a Web Worker | Browser; no Piston required |
 | C, Python, Java, C#, PHP, Go, Rust, SQL, Ruby, Kotlin | FastAPI gateway connected to Piston | Requires your own configured sandbox |
 
 The language selector is a list of integrations, not a promise that every remote runtime is already configured. Until a Piston service is connected, remote languages will show a sandbox connection error.
@@ -50,7 +50,7 @@ Open your Render deployment URL, choose a language, write code, and select **Run
 
 5. Open [http://localhost:8000](http://localhost:8000).
 
-HTML/CSS, JavaScript, and C++ browser runners do not need a Piston URL.
+HTML/CSS, JavaScript, C, and C++ browser runners do not need a Piston URL.
 
 ## C++ first-run performance
 
