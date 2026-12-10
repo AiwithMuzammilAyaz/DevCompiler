@@ -1,0 +1,17 @@
+name: Check JavaScript syntax
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check frontend and WebAssembly worker syntax
+        run: |
+          node --check frontend/js/app.js
+          node --check frontend/engine/clang-worker.mjs
+          node --check frontend/engine/wasi-host.mjs
