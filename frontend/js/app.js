@@ -125,7 +125,7 @@
   // stay initialized between runs. This avoids repeating startup work.
   let cppWorker = null;
   let cppRunId = 0;
-  function runCppWasm(code,stdin) {
+  function runClangWasm(code,stdin) {
     return new Promise(resolve => {
       let output = "";
       let finished = false;
@@ -189,7 +189,7 @@
           error: true
         }, true);
       };
-      worker.postMessage({ type: "run", language: "cpp", code: code, stdin: stdin });
+      worker.postMessage({ type: "run", language: state.language, code: code, stdin: stdin });
     });
   }
   async function runRemote(language,code) {
@@ -213,7 +213,7 @@
         switchPanel("preview");
         showOutput("HTML/CSS preview updated in the sandboxed frame.","success");
       } else {
-        const result=lang.id==="javascript"?await runJavaScript(code):lang.id==="cpp"?await runCppWasm(code,$("custom-input").value):await runRemote(lang.id,code);
+        const result=lang.id==="javascript"?await runJavaScript(code):(lang.id==="cpp"||lang.id==="c")?await runClangWasm(code,$("custom-input").value):await runRemote(lang.id,code);
         showOutput(result.output,result.error?"error":"success");
       }
     } catch(error) {
