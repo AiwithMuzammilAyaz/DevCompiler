@@ -121,6 +121,66 @@
       setTimeout(()=>cleanup({output:output.join("\n")||"Execution timed out after 5 seconds.",error:true}),5000);
     });
   }
+  function runCppWasm(code,stdin) {
+    return new Promise(resolve => {
+      let output = "";
+      let finished = false;
+      let timer = null;
+      let phase = "compile";
+      let worker;
+      const finish = result => {
+        if (finished) return;
+        finished = true;
+        if (timer) clearTimeout(timer);
+        if (worker) worker.terminate();
+        resolve({ output: result.output || "(Program finished with no output.)", error: !!result.error });
+      };
+      try {
+        worker = new Worker("/engine/clang-worker.mjs", { type: "module" });
+      } catch (error) {
+        finish({ output: "Could not start the C++ WebAssembly worker: " + error.message, error: true });
+        return;
+      }
+      timer = setTimeout(() => {
+        finish({
+          output: output + (phase === "run"
+            ? "\nProgram stopped after 10 seconds (time limit)."
+            : "\nC++ compiler startup took too long. Check your connection and try again."),
+          error: true
+        });
+      }, 180000);
+      worker.onmessage = event => {
+        const data = event.data || {};
+        if (data.type === "status") {
+          if (data.status === "loading") $("run-status").textContent = "Loading C++ compiler…";
+          if (data.status === "compiling") $("run-status").textContent = "Compiling C++…";
+          if (data.status === "running") {
+            phase = "run";
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(() => finish({
+              output: output + "\nProgram stopped after 10 seconds (time limit).",
+              error: true
+            }), 10000);
+            $("run-status").textContent = "Running C++…";
+          }
+        } else if (data.type === "progress") {
+          $("run-status").textContent = "Downloading compiler " + data.percent + "%…";
+        } else if (data.type === "output") {
+          output += data.text || "";
+          $("output-placeholder").hidden = true;
+          $("output-text").hidden = false;
+          $("output-text").textContent = output;
+        } else if (data.type === "done") {
+          finish({ output: output, error: data.exitCode !== 0 });
+        }
+      };
+      worker.onerror = event => finish({
+        output: output + "\nC++ WebAssembly error: " + (event.message || "Worker failed to load."),
+        error: true
+      });
+      worker.postMessage({ type: "run", language: "cpp", code: code, stdin: stdin });
+    });
+  }
   async function runRemote(language,code) {
     const response=await fetch(API_BASE+"/api/execute",{
       method:"POST",headers:{"Content-Type":"application/json"},
@@ -142,7 +202,7 @@
         switchPanel("preview");
         showOutput("HTML/CSS preview updated in the sandboxed frame.","success");
       } else {
-        const result=lang.id==="javascript"?await runJavaScript(code):await runRemote(lang.id,code);
+        const result=lang.id==="javascript"?await runJavaScript(code):lang.id==="cpp"?await runCppWasm(code,$("custom-input").value):await runRemote(lang.id,code);
         showOutput(result.output,result.error?"error":"success");
       }
     } catch(error) {
