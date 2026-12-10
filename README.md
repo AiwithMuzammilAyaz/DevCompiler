@@ -1,92 +1,121 @@
 # DevCompiler
 
-A modern browser-based coding workspace with a VS Code-style Monaco editor and a backend gateway for isolated multi-language execution.
+**A clean, browser-based coding playground for learning, experimenting, and testing programs.**
 
-> **Project status:** The editor, JavaScript runner, HTML/CSS preview and C++20 WebAssembly runner work in the browser. C, Python, Java and the other backend-executed languages still require a separately hosted Piston sandbox connected to FastAPI.
+DevCompiler brings a VS Code-style editor and a simple run-and-output workflow into one responsive web app.
 
-## Features
-- Monaco Editor with syntax highlighting, line numbers and automatic layout.
-- Thirteen language and preview choices: HTML/CSS, C, C++, Python, Java, JavaScript, C#, PHP, Go, Rust, SQL, Ruby and Kotlin.
-- Browser-based JavaScript execution in a sandboxed iframe.
-- Browser-based C++20 compilation and execution using Clang WebAssembly in a Web Worker; C++ source is not sent to the backend.
-- Custom standard input field for server-executed programs.
-- FastAPI backend with runtime discovery and execution gateway.
-- Responsive dark interface and light theme toggle.
-- Request size limits, execution timeouts and output truncation at the API boundary.
+## Highlights
+
+- **Monaco Editor** — familiar editing experience, syntax highlighting, and line numbers.
+- **C++20 in the browser** — compile and run C++ with Clang WebAssembly in a Web Worker. Your C++ source stays in the browser.
+- **Faster repeat runs** — the C++ worker stays alive during the page session, keeping its initialized compiler and runtime ready between runs.
+- **HTML/CSS preview** — view web-page code in a sandboxed preview frame.
+- **JavaScript runner** — run JavaScript in a separate sandboxed browser frame.
+- **Custom input** — provide standard input to supported programs.
+- **Responsive interface** — dark and light themes, language selector, output console, and mobile-friendly layout.
+
+## Live project
+
+- **Repository:** https://github.com/AiwithMuzammilAyaz/DevCompiler
+- **Live demo:** Add your deployed Render URL here.
+
+## Supported languages
+
+| Language | How it runs | Availability |
+|---|---|---|
+| HTML / CSS | Sandboxed browser preview | Browser |
+| JavaScript | Sandboxed browser frame | Browser |
+| C++20 | Clang WebAssembly in a Web Worker | Browser; no Piston required |
+| C, Python, Java, C#, PHP, Go, Rust, SQL, Ruby, Kotlin | FastAPI gateway connected to Piston | Requires your own configured sandbox |
+
+The language selector is a list of integrations, not a promise that every remote runtime is already configured. Until a Piston service is connected, remote languages will show a sandbox connection error.
+
+## Getting started
+
+### Use the deployed app
+
+Open your Render deployment URL, choose a language, write code, and select **Run Code**. For programs that read input, open **Custom Input** and enter the values before running.
+
+### Run locally
+
+1. Install Python 3.10 or newer.
+2. Create and activate a virtual environment from the project root.
+3. Install dependencies:
+
+   `pip install -r backend/requirements.txt`
+
+4. Start the app:
+
+   `uvicorn backend.app.main:app --host 0.0.0.0 --port 8000`
+
+5. Open [http://localhost:8000](http://localhost:8000).
+
+HTML/CSS, JavaScript, and C++ browser runners do not need a Piston URL.
+
+## C++ first-run performance
+
+The first C++ run may take longer because the browser downloads the Clang WebAssembly compiler assets (roughly 23 MB). The browser may cache those downloads. DevCompiler keeps the compiler worker and prepared C++ runtime alive between runs in the same page session, reducing repeated startup work.
+
+If the first run is slow, keep the page open and try a small C++ program again. Clearing browser data, using a private window, or changing devices can require the assets to download again.
+
+## Optional remote execution (Piston)
+
+C, Python, Java, C#, PHP, Go, Rust, SQL, Ruby, and Kotlin are routed through FastAPI to a separately hosted Piston service.
+
+Configure these environment variables on your hosting provider:
+
+- `PISTON_API_URL` — base URL of your own Piston API.
+- `PISTON_API_TOKEN` — optional token, only if your gateway requires one.
+
+Do not put secrets in frontend code or commit them to GitHub. Do not expose an unrestricted code-execution service to the public internet. Use a properly isolated sandbox with CPU, memory, execution-time, output, and request-rate limits. FastAPI is a gateway, not the sandbox itself.
+
+Official Piston project: https://github.com/engineer-man/piston
+
+## API endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/health` | Backend health check |
+| GET | `/api/languages` | List runtimes reported by the configured sandbox |
+| POST | `/api/execute` | Send a program to the configured sandbox |
 
 ## Project structure
+
 ```text
 DevCompiler/
 ├── frontend/
-│   ├── index.html
-│   ├── css/style.css
-│   └── js/app.js
+│   ├── engine/       # C++ WebAssembly worker and WASI host
+│   ├── assets/       # C++ runtime support files
+│   ├── css/
+│   ├── js/
+│   └── index.html
 ├── backend/
-│   ├── app/main.py
+│   ├── app/
 │   └── requirements.txt
-├── .env.example
-├── .gitignore
+├── Dockerfile
+├── render.yaml
+├── DEPLOYMENT.md
 └── README.md
 ```
 
-## Run locally
-1. Install Python 3.10 or newer.
-2. From the repository root, create and activate a virtual environment.
-3. Install dependencies: `pip install -r backend/requirements.txt`.
-4. Configure the sandbox URL with the environment variables below.
-5. Start the server: `uvicorn backend.app.main:app --host 0.0.0.0 --port 8000`.
-6. Open `http://localhost:8000`.
+## Current limitations
 
-## Sandbox configuration
-Copy `.env.example` to `.env` and set `PISTON_API_URL` to your own Piston service, for example `http://localhost:2000/api/v2`. If the service requires a token, set `PISTON_API_TOKEN` too. Load these values using your hosting platform's environment settings; the app does not automatically parse `.env` files. These settings are not needed for C++20, which now compiles and runs in the browser using WebAssembly.
-
-DevCompiler intentionally does not depend on the public Piston API. Host your own isolated Piston service and install the language runtimes you want to support. See the official project documentation:
-- https://github.com/engineer-man/piston
-- https://piston.readthedocs.io/en/latest/api-v2/
-
-Do not expose an unauthenticated execution service to the public internet. Keep the sandbox private to the backend network, enable isolation and resource limits, and apply rate limits at the hosting layer. The FastAPI gateway is not itself a code sandbox.
-
-## API
-- `GET /api/health` — backend health check.
-- `GET /api/languages` — runtimes installed on the configured sandbox.
-- `POST /api/execute` — execute code through the configured sandbox.
-
-Example request:
-```json
-{
-  "language": "cpp",
-  "code": "#include <iostream>\\nint main(){ std::cout << \\"Hello\\"; }",
-  "stdin": ""
-}
-```
-
-## Execution support
-| Language / feature | Current implementation |
-|---|---|
-| HTML/CSS | Sandboxed browser preview |\n| JavaScript | Browser sandbox runner |
-| C++ | Clang WebAssembly in a browser Web Worker; C++20, no Piston required |
-| C, Python, Java, C#, PHP, Go, Rust, SQL, Ruby, Kotlin | FastAPI → configured Piston sandbox |
-
-A language can run only when its runtime is installed on the configured sandbox. The language selector is a catalogue, not a claim that all runtimes are already hosted.
-
-## Security notes
-- Never execute submitted code directly on the FastAPI host.
-- Keep the Piston service private to the backend network.
-- Use container isolation, resource limits, request rate limits and output caps.
-- Keep API tokens in hosting environment variables; never commit secrets.
-- Treat code, standard input and compiler output as untrusted data.
+- The C++ WebAssembly compiler needs an internet connection to fetch assets on a fresh browser cache.
+- C++ speed depends on the device and browser; this is not a native system compiler.
+- Remote languages need a separately hosted and configured Piston sandbox.
+- User accounts, cloud-saved projects, and shareable snippets are not included yet.
 
 ## Roadmap
-- [ ] Connect a hosted sandbox and verify installed runtimes.
-- [ ] Add C WebAssembly runtime.
-- [ ] Add Python WebAssembly runtime.
-- [ ] Add save/share snippets and user accounts.
-- [ ] Add runtime versions, execution time and memory statistics.
-- [ ] Add automated tests and deployment workflow.
+
+- [ ] Connect and verify a private Piston sandbox for remote languages.
+- [ ] Add automated browser and API tests.
+- [ ] Add save/share snippets.
+- [ ] Add runtime and memory information where supported.
+
+## Contributing
+
+Issues and pull requests are welcome. For bug reports, include the selected language, a minimal code example, browser name, and the exact error message. Never include API tokens or other secrets.
 
 ## License
-MIT
 
-## Deploy on Render
-
-A Dockerfile and Render Blueprint are included. Follow [DEPLOYMENT.md](DEPLOYMENT.md) to deploy the web interface and FastAPI gateway. A separate private Piston sandbox is still required for C, Python, Java and the other backend-executed languages. C++20 now runs in the browser through a WebAssembly worker and does not require Piston.
+This project is released under the MIT License. See [LICENSE](LICENSE).
