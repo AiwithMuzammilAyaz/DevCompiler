@@ -100,12 +100,12 @@ async function compileProgram(language, code) {
 self.onmessage = async event => {
   if (!event.data || event.data.type !== 'run') return;
   written = 0;
+  const language = String(event.data.language || 'cpp');
   try {
     self.postMessage({ type: 'status', status: 'loading' });
     if (!toolchain) toolchain = await import(CLANG_BASE + 'gen/bundle.js');
     self.postMessage({ type: 'status', status: 'compiling' });
     emit('system', 'Compiling ' + (language === 'c' ? 'C' : 'C++20') + ' with Clang WebAssembly…\n');
-    const language = String(event.data.language || 'cpp');
     const binary = await compileProgram(language, String(event.data.code || ''));
     if (!binary) {
       emit('system', 'Compilation failed. Check the compiler messages above.\n');
