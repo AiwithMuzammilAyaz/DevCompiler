@@ -121,35 +121,44 @@
       setTimeout(()=>cleanup({output:output.join("\n")||"Execution timed out after 5 seconds.",error:true}),5000);
     });
   }
+  // Keep one worker alive so the Clang toolchain and prepared C++ runtime
+  // stay initialized between runs. This avoids repeating startup work.
+  let cppWorker = null;
+  let cppRunId = 0;
   function runCppWasm(code,stdin) {
     return new Promise(resolve => {
       let output = "";
       let finished = false;
       let timer = null;
       let phase = "compile";
-      let worker;
-      const finish = result => {
+      const runId = ++cppRunId;
+      const finish = (result, stopWorker) => {
         if (finished) return;
         finished = true;
         if (timer) clearTimeout(timer);
-        if (worker) worker.terminate();
+        if (stopWorker && cppWorker) {
+          cppWorker.terminate();
+          cppWorker = null;
+        }
         resolve({ output: result.output || "(Program finished with no output.)", error: !!result.error });
       };
       try {
-        worker = new Worker("/engine/clang-worker.mjs", { type: "module" });
+        if (!cppWorker) cppWorker = new Worker("/engine/clang-worker.mjs", { type: "module" });
       } catch (error) {
-        finish({ output: "Could not start the C++ WebAssembly worker: " + error.message, error: true });
+        finish({ output: "Could not start the C++ WebAssembly worker: " + error.message, error: true }, true);
         return;
       }
+      const worker = cppWorker;
       timer = setTimeout(() => {
         finish({
           output: output + (phase === "run"
             ? "\nProgram stopped after 10 seconds (time limit)."
-            : "\nC++ compiler startup took too long. Check your connection and try again."),
+            : "\nC++ compiler startup or compilation took too long. Check your connection and try again."),
           error: true
-        });
+        }, true);
       }, 180000);
       worker.onmessage = event => {
+        if (runId !== cppRunId || worker !== cppWorker) return;
         const data = event.data || {};
         if (data.type === "status") {
           if (data.status === "loading") $("run-status").textContent = "Loading C++ compiler…";
@@ -160,7 +169,7 @@
             timer = setTimeout(() => finish({
               output: output + "\nProgram stopped after 10 seconds (time limit).",
               error: true
-            }), 10000);
+            }, true), 10000);
             $("run-status").textContent = "Running C++…";
           }
         } else if (data.type === "progress") {
@@ -171,13 +180,15 @@
           $("output-text").hidden = false;
           $("output-text").textContent = output;
         } else if (data.type === "done") {
-          finish({ output: output, error: data.exitCode !== 0 });
+          finish({ output: output, error: data.exitCode !== 0 }, false);
         }
       };
-      worker.onerror = event => finish({
-        output: output + "\nC++ WebAssembly error: " + (event.message || "Worker failed to load."),
-        error: true
-      });
+      worker.onerror = event => {
+        finish({
+          output: output + "\nC++ WebAssembly error: " + (event.message || "Worker failed to load."),
+          error: true
+        }, true);
+      };
       worker.postMessage({ type: "run", language: "cpp", code: code, stdin: stdin });
     });
   }
