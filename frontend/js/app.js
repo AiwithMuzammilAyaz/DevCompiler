@@ -143,7 +143,7 @@
         resolve({ output: result.output || "(Program finished with no output.)", error: !!result.error });
       };
       try {
-        if (!cppWorker) cppWorker = new Worker("/engine/clang-worker.mjs", { type: "module" });
+        if (!cppWorker) cppWorker = new Worker("/engine/clang-worker.mjs?v=906ea357", { type: "module" });
       } catch (error) {
         finish({ output: "Could not start the C++ WebAssembly worker: " + error.message, error: true }, true);
         return;
