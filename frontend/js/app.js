@@ -162,7 +162,7 @@
         const data = event.data || {};
         if (data.type === "status") {
           if (data.status === "loading") $("run-status").textContent = "Loading C++ compiler…";
-          if (data.status === "compiling") $("run-status").textContent = "Compiling C++…";
+          if (data.status === "compiling") $("run-status").textContent = "Compiling " + (state.language === "c" ? "C" : "C++") + "…";
           if (data.status === "running") {
             phase = "run";
             if (timer) clearTimeout(timer);
