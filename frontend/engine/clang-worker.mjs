@@ -88,7 +88,7 @@ async function compileCpp(code) {
   const { driver, file, flags, libs } = LANGUAGES.cpp;
   const files = { [file]: code, ...(await cppRuntime()) };
   const include = files.include ? ['-isystem', '/include'] : [];
-  const args = [...flags, ...include, '-fno-color-diagnostics', file, ...libs, '-o', 'main.wasm'];
+  const args = [...flags, ...include, '-fno-color-diagnostics', file, ...libs, '-Wl,--max-memory=268435456', '-o', 'main.wasm'];
   const output = await clang(driver, args, files);
   return output && output['main.wasm'];
 }
