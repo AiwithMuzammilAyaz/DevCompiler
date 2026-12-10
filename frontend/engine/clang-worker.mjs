@@ -9,6 +9,7 @@ import { createWasi } from './wasi-host.mjs';
 const CLANG_BASE = 'https://cdn.jsdelivr.net/npm/@yowasp/clang@21.1.4-3/';
 const MAX_OUTPUT_CHARS = 100000;
 const LANGUAGES = {
+  c: { driver: 'clang', file: 'main.c', flags: ['-O2', '-Wall'], libs: [] },
   cpp: { driver: 'clang++', file: 'main.cpp', flags: ['-std=c++20', '-O2', '-Wall'], libs: ['eh.o'] },
 };
 
@@ -84,10 +85,13 @@ async function cppRuntime() {
   return runtime;
 }
 
-async function compileCpp(code) {
-  const { driver, file, flags, libs } = LANGUAGES.cpp;
-  const files = { [file]: code, ...(await cppRuntime()) };
-  const include = files.include ? ['-isystem', '/include'] : [];
+async function compileProgram(language, code) {
+  const config = LANGUAGES[language];
+  if (!config) throw new Error('This browser compiler does not support the selected language.');
+  const { driver, file, flags, libs } = config;
+  const files = { [file]: code };
+  if (language === 'cpp') Object.assign(files, await cppRuntime());
+  const include = language === 'cpp' && files.include ? ['-isystem', '/include'] : [];
   const args = [...flags, ...include, '-fno-color-diagnostics', file, ...libs, '-Wl,--max-memory=268435456', '-o', 'main.wasm'];
   const output = await clang(driver, args, files);
   return output && output['main.wasm'];
@@ -100,8 +104,9 @@ self.onmessage = async event => {
     self.postMessage({ type: 'status', status: 'loading' });
     if (!toolchain) toolchain = await import(CLANG_BASE + 'gen/bundle.js');
     self.postMessage({ type: 'status', status: 'compiling' });
-    emit('system', 'Compiling C++20 with Clang WebAssembly…\n');
-    const binary = await compileCpp(String(event.data.code || ''));
+    emit('system', 'Compiling ' + (language === 'c' ? 'C' : 'C++20') + ' with Clang WebAssembly…\n');
+    const language = String(event.data.language || 'cpp');
+    const binary = await compileProgram(language, String(event.data.code || ''));
     if (!binary) {
       emit('system', 'Compilation failed. Check the compiler messages above.\n');
       self.postMessage({ type: 'done', exitCode: 1 });
