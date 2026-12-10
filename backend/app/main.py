@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 APP_ROOT = Path(__file__).resolve().parents[2]
-PISTON_API_URL = os.getenv("PISTON_API_URL", "http://localhost:2000/api/v2").rstrip("/")
+PISTON_API_URL = os.getenv("PISTON_API_URL", "").rstrip("/")
 PISTON_API_TOKEN = os.getenv("PISTON_API_TOKEN", "")
 MAX_CODE_LENGTH = 50_000
 MAX_STDIN_LENGTH = 10_000
@@ -40,6 +40,8 @@ def auth_headers():
     return headers
 
 async def get_runtimes(client):
+    if not PISTON_API_URL:
+        raise HTTPException(status_code=503,detail="Remote language sandbox is not configured. C and C++ run in the browser; configure a private Piston service for other languages.")
     try:
         response=await client.get(PISTON_API_URL+"/runtimes",headers=auth_headers(),timeout=8.0)
         response.raise_for_status()
@@ -49,7 +51,7 @@ async def get_runtimes(client):
 
 @app.get("/api/health")
 async def health():
-    return {"status":"ok","service":"DevCompiler API","sandbox_configured":bool(PISTON_API_URL)}
+    return {"status":"ok","service":"DevCompiler API","sandbox_configured":bool(PISTON_API_URL),"browser_languages":["htmlcss","javascript","c","cpp"]}
 
 @app.get("/api/languages")
 async def available_languages():
